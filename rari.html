@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rari — RLAND | NO LACK</title>
+<meta name="claude:search" content="Portfolio minimaliste d'un réalisateur de clips rap : sur fond noir, le logo puis les couvertures des clips avec le nom du son et de l'artiste. Chaque clip a sa propre page avec un lecteur vidéo et des captures d'écran en dessous. Style site vitrine de production vidéo très épuré.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="NO LACK">
+<meta property="og:description" content="Réalisation de clips — Mons, Belgique">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a href="index.html" aria-label="NO LACK — accueil"><img class="logo" src="img/logo-nolack.png" alt="NO LACK"></a>
+<main class="wrap">
+  <a class="player" data-src="https://www.youtube-nocookie.com/embed/2Fx8otTdL1k?rel=0" href="https://youtu.be/2Fx8otTdL1k" aria-label="Lire RLAND — Rari sur YouTube"><img src="img/rari/cover.jpg" alt=""><span class="bar">RLAND — Rari</span><span class="btn"></span></a>
+  <div class="shots"><img src="img/rari/1.jpg" alt="Capture — Rari" loading="lazy"><img src="img/rari/2.jpg" alt="Capture — Rari" loading="lazy"><img src="img/rari/3.jpg" alt="Capture — Rari" loading="lazy"><img src="img/rari/4.jpg" alt="Capture — Rari" loading="lazy"></div>
+</main>
+<div class="contact"><a href="https://www.instagram.com/nolack.prod/">@nolack.prod</a><a href="mailto:nolack.production@gmail.com">nolack.production@gmail.com</a></div>
+<script>
+{
+const p=document.querySelector(".player[data-src]");
+if(p&&!/claude|anthropic/.test(location.hostname)){
+  const f=document.createElement("iframe");
+  f.src=p.dataset.src;f.title=p.getAttribute("aria-label");
+  f.allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+  f.allowFullscreen=true;f.className="player";f.style.border="0";f.style.width="100%";
+  p.replaceWith(f);
+}
+}
+</script>
+</body>
+</html>
