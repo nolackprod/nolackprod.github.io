@@ -27,3 +27,4 @@ img{display:block;width:100%;height:auto}
 .contact a:hover{color:#fff}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.cover{aspect-ratio:16/9}.list{gap:8px}}
+.player.ig{aspect-ratio:540/700;max-width:540px;margin:0 auto}

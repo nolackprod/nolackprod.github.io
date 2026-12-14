@@ -26,7 +26,7 @@ if(p&&!/claude|anthropic/.test(location.hostname)){
   const f=document.createElement("iframe");
   f.src=p.dataset.src;f.title=p.getAttribute("aria-label");
   f.allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen";
-  f.allowFullscreen=true;f.className="player";f.style.border="0";f.style.width="100%";
+  f.allowFullscreen=true;f.className=p.className;f.style.border="0";f.style.width="100%";
   p.replaceWith(f);
 }
 }
