@@ -103,6 +103,7 @@ h1::first-letter{text-transform:uppercase}
 .when input{flex:1;min-height:50px;background:#000;border:1px solid var(--line);border-radius:14px;padding:0 12px;font-size:20px;text-align:center;color:#fff}
 .chip.on{background:#fff;color:#000;border-color:#fff}
 .go{min-height:54px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:700;font-size:17px}
+.bell{min-height:50px;border-radius:999px;border:1px solid var(--line);background:none;color:#fff;font-size:16px}
 .del{min-height:44px;border:0;background:none;color:var(--mute);font-size:15px}
 </style>
 <button class="fab" id="fab" aria-label="Ajouter un créneau"><b>+</b> Ajouter</button>
@@ -138,7 +139,7 @@ const fromDoc=o=>{const w=emptyWeek();if(o&&o.days)w.days=w.days.map((_,i)=>{con
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate());
-let week=emptyWeek(),wk=null,template=null,db=null,uid=null,unsub=null,loaded=false,saveT=null,saving=false,pend=false;
+let editing0=null,week=emptyWeek(),wk=null,template=null,db=null,uid=null,unsub=null,loaded=false,saveT=null,saving=false,pend=false;
 const LS="nolack-planning:";
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(LS+k))}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
@@ -208,7 +209,10 @@ $("fab").onclick=()=>openSheet(null);
 $("cancel").onclick=closeSheet;
 $("sheet").onclick=e=>{if(e.target===$("sheet"))closeSheet()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("sheet").classList.contains("open"))closeSheet()});
-$("ok").onclick=()=>{const s=$("fS").value||"14:00";let e=$("fE").value;if(!e||mins(e)<=mins(s))e=hm(mins(s)+60);const t=$("fT").value.trim();if(editing)Object.assign(editing,{s,e,c:selC,t});else week.days[di()].push({s,e,c:selC,t,done:false});closeSheet();change()};
+$("ok").onclick=()=>{const s=$("fS").value||"14:00";let e=$("fE").value;if(!e||mins(e)<=mins(s))e=hm(mins(s)+60);const t=$("fT").value.trim();if(editing){Object.assign(editing,{s,e,c:selC,t});editing0=editing}else{editing0={s,e,c:selC,t,done:false};week.days[di()].push(editing0)}const isNew=!editing;closeSheet();change();if(isNew){const end=new Date(cur);end.setHours(+e.slice(0,2),+e.slice(3));if(end>new Date())setTimeout(()=>{location.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics(cur,editing0))},600)}};
+function ics(d,b){const z=n=>String(n).padStart(2,"0"),dt=t=>""+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"T"+t.replace(":","")+"00",now=new Date(),st=now.getUTCFullYear()+z(now.getUTCMonth()+1)+z(now.getUTCDate())+"T"+z(now.getUTCHours())+z(now.getUTCMinutes())+"00Z",t=(b.t||CATS[b.c][0]).replace(/[,;\\]/g," ");
+const al=m=>["BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+t,"TRIGGER:-PT"+m,"END:VALARM"];
+return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//NO LACK//Planning//FR","BEGIN:VEVENT","UID:"+Date.now()+"@nolack","DTSTAMP:"+st,"DTSTART:"+dt(b.s),"DTEND:"+dt(b.e),"SUMMARY:"+t,...al("1H"),...al("15M"),"END:VEVENT","END:VCALENDAR"].join("\r\n")}
 $("fS").onchange=()=>{const s=$("fS").value,e=$("fE").value;if(s&&(!e||mins(e)<=mins(s)))$("fE").value=hm(mins(s)+60)};
 $("del").onclick=()=>{if(editing){const a=week.days[di()];a.splice(a.indexOf(editing),1)}closeSheet();change()};
 $("mission").oninput=e=>{week.prio[di()][0].t=e.target.value;clearTimeout(saveT);saveT=setTimeout(save,600)};
