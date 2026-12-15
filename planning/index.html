@@ -134,7 +134,7 @@ const hm=m=>pad(Math.floor(m/60)%24)+":"+pad(m%60);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const emptyWeek=()=>({days:[[],[],[],[],[],[],[]],prio:Array.from({length:7},()=>[{t:"",done:false},{t:"",done:false},{t:"",done:false}]),bilan:{ok:"",ko:"",next:""}});
 const toDoc=w=>({days:Object.fromEntries(w.days.map((d,i)=>["d"+i,d])),prio:Object.fromEntries(w.prio.map((p,i)=>["p"+i,p])),bilan:w.bilan});
-const fromDoc=o=>{const w=emptyWeek();if(o&&o.days)w.days=w.days.map((_,i)=>Array.isArray(o.days["d"+i])?o.days["d"+i]:[]);if(o&&o.prio)w.prio=w.prio.map((p,i)=>Array.isArray(o.prio["p"+i])?o.prio["p"+i]:p);if(o&&o.bilan)w.bilan=Object.assign(w.bilan,o.bilan);return w};
+const fromDoc=o=>{const w=emptyWeek();if(o&&o.days)w.days=w.days.map((_,i)=>{const v=Array.isArray(o.days)?o.days[i]:o.days["d"+i];return Array.isArray(v)?v:[]});if(o&&o.prio)w.prio=w.prio.map((p,i)=>{const v=Array.isArray(o.prio)?o.prio[i]:o.prio["p"+i];return Array.isArray(v)?v:p});if(o&&o.bilan)w.bilan=Object.assign(w.bilan,o.bilan);return w};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate());
@@ -217,6 +217,10 @@ $("pick").onchange=e=>{const v=e.target.value;if(!v)return;const[y,m,d]=v.split(
 $("prev").onclick=()=>{cur.setDate(cur.getDate()-1);load()};
 $("next").onclick=()=>{cur.setDate(cur.getDate()+1);load()};
 
+
+try{const h=location.hash;if(h.startsWith("#import=")){const raw=decodeURIComponent(escape(atob(h.slice(8).replace(/-/g,"+").replace(/_/g,"/"))));const data=JSON.parse(raw);
+  for(const[k,doc]of Object.entries(data)){const cur=fromDoc(lsGet(k));const inc=fromDoc(doc);inc.days.forEach((d,i)=>{d.forEach(b=>{if(!cur.days[i].some(x=>x.s===b.s&&x.t===b.t))cur.days[i].push(b)})});lsSet(k,cur)}
+  history.replaceState(null,"",location.pathname)}}catch(e){}
 template=lsGet("template");
 load();
 setInterval(()=>{if(!$("sheet").classList.contains("open"))render()},60000);
