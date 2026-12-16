@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Revenus">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Revenus NO LACK</title>
+<meta name="description" content="Petite appli sombre pour suivre ses revenus de clips vidéo : chaque projet a un prix, on y note les paiements reçus (acompte, solde) en cash ou par virement. Elle affiche ce qui a été encaissé ce mois-ci face à un objectif mensuel, ce que les clients doivent encore et l'historique des paiements. Fond noir, cartes gris très sombre, une grande carte blanche pour le chiffre du mois, gros bouton blanc en bas, dans le même style que le planning NO LACK.">
+<style>
+:root{color-scheme:dark;--card:#101216;--line:#1f242c;--mute:#7d838c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#000;color:#f2f2f2;font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:1px solid #fff;outline-offset:3px}
+main{max-width:520px;margin:0 auto;padding:env(safe-area-inset-top) 18px calc(130px + env(safe-area-inset-bottom))}
+html,body{overscroll-behavior-y:none}
+.amt,.big{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;padding:26px 0 8px}
+header img{width:64px;display:block}
+h1{margin:18px 0 26px;font-size:34px;font-weight:700;letter-spacing:-.02em}
+.hero{background:#fff;color:#000;border-radius:18px;padding:18px 20px}
+.hero small{font-size:13px;opacity:.6}
+.hero .big{font-size:44px;font-weight:700;line-height:1.05;margin-top:2px}
+.bar{height:6px;background:#e6e6e6;border-radius:3px;overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;background:#000;border-radius:3px;width:0}
+.goal{font-size:14px;opacity:.7}
+.kpis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:10px 0 0}
+.kpi{background:var(--card);border-radius:16px;padding:16px 18px;position:relative}
+.kpi small{color:var(--mute);font-size:13px}
+.kpi .amt{font-size:26px;font-weight:700;margin-top:2px}
+</style>
+<main>
+<header><img src="../img/logo-nolack.png" alt="NO LACK"></header>
+<h1>Revenus</h1>
+<section class="hero">
+  <small id="monthlbl">Encaissé ce mois</small>
+  <div class="big" id="month">0 €</div>
+  <div class="bar"><i id="goalbar"></i></div>
+  <div class="goal" id="goal"></div>
+</section>
+<section class="kpis">
+  <div class="kpi owed"><small>On te doit</small><div class="amt" id="owed">0 €</div></div>
+  <div class="kpi"><small id="yearlbl">Total de l'année</small><div class="amt" id="year">0 €</div></div>
+</section>
+
+<style>
+h2{font-size:13px;font-weight:400;color:var(--mute);margin:30px 0 8px}
+.row{background:var(--card);border-radius:16px;padding:16px 18px;margin-bottom:10px;position:relative}
+.rtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.who{font-weight:600;font-size:17px;text-align:left}
+.what{color:var(--mute);font-size:14px;font-weight:400}
+.rest{text-align:right;white-space:nowrap}
+.rest .amt{font-size:22px;font-weight:700;line-height:1.15}
+.rest small{display:block;color:var(--mute);font-size:12px}
+.mini{height:4px;background:var(--line);border-radius:2px;margin:14px 0 12px;overflow:hidden}
+.mini i{display:block;height:100%;background:#fff}
+.racts{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.paid{color:var(--mute);font-size:14px}
+.cash{height:44px;padding:0 20px;border-radius:999px;background:#fff;color:#000;font-weight:700;font-size:15px;white-space:nowrap}
+.empty{text-align:center;color:var(--mute);padding:24px 0}
+.pay{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border-radius:16px;padding:14px 18px;margin-bottom:8px;min-height:64px}
+.pay .when{color:var(--mute);font-size:13px}
+.pay .amt{font-size:17px;font-weight:600;white-space:nowrap}
+details summary{color:var(--mute);cursor:pointer;padding:16px 0;min-height:44px;list-style:none;font-size:15px;text-align:center}
+details summary::-webkit-details-marker{display:none}
+.donerow{display:flex;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--card);border-radius:16px;margin-bottom:8px;width:100%;text-align:left;min-height:56px;align-items:center;color:var(--mute)}
+.status{text-align:center;color:var(--mute);font-size:13px;padding:24px 0}
+</style>
+<section>
+  <h2>À encaisser</h2>
+  <div id="open"></div>
+  <h2>Derniers paiements</h2>
+  <div id="pays"></div>
+  <details id="donewrap" hidden><summary id="donesum"></summary><div id="done"></div></details>
+  <div class="status" id="status"></div>
+</section>
+</main>
+
+<style>
+.fab{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(484px,calc(100% - 36px));height:68px;border-radius:999px;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;gap:12px;font-size:18px;font-weight:700;box-shadow:0 0 0 8px #000,0 10px 40px rgba(0,0,0,.8)}
+.fab b{font-size:40px;font-weight:400;line-height:1;margin-top:-4px}
+.fab:active{transform:translateX(-50%) scale(.97)}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.veil.open{display:flex}
+.sheet{background:#111318;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 18px calc(28px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 4px;font-size:22px;font-weight:700;color:#f2f2f2;letter-spacing:-.01em}
+.sheet .sub{color:var(--mute);font-size:14px;margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--mute);margin:16px 0 6px}
+input,textarea{width:100%;font:16px "Helvetica Neue",Helvetica,Arial,sans-serif;color:#fff;background:#000;border:1px solid var(--line);border-radius:14px;padding:12px;min-height:50px}
+input:focus,textarea:focus{outline:none;border-color:#fff}
+textarea{min-height:76px;resize:vertical}
+input.huge{font-size:30px;font-weight:700;min-height:62px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pills button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);font-size:15px}
+.pills button.on{background:#fff;color:#000;border-color:#fff;font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.acts{display:flex;flex-direction:column-reverse;gap:6px;margin-top:22px}
+.acts button{min-height:54px;border-radius:999px;font-weight:700;font-size:17px}
+.save{background:#fff;color:#000}
+.cancel{color:var(--mute);font-weight:400!important;font-size:15px!important;min-height:44px!important}
+.del{color:var(--mute);margin-top:4px;width:100%;min-height:44px;font-size:15px}
+.del.arm{color:#000;background:#fff;border-radius:999px;font-weight:600}
+.hist{margin-top:14px;font-size:14px;color:var(--mute)}
+.hist div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+</style>
+<button class="fab" id="add" aria-label="Nouveau projet"><b>+</b> Nouveau projet</button>
+
+<!-- Encaisser -->
+<div class="veil" id="vpay" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <form class="sheet" id="fpay">
+    <h2 id="ptitle">Encaisser</h2>
+    <div class="sub" id="psub"></div>
+    <div class="pills" id="quick"></div>
+    <label for="p-amount">Montant reçu (€)</label>
+    <input id="p-amount" class="huge" type="number" inputmode="decimal" min="0" step="1" required>
+    <label>Mode</label><div class="pills" id="mode"><button type="button" data-m="Cash">Cash</button><button type="button" data-m="Virement">Virement</button></div>
+    <label for="p-date">Date</label><input id="p-date" type="date" required>
+    <div class="acts"><button type="button" class="cancel" data-close>Annuler</button><button type="submit" class="save">Valider</button></div>
+  </form>
+</div>
+
+<!-- Projet -->
+<div class="veil" id="vproj" role="dialog" aria-modal="true" aria-labelledby="jtitle">
+  <form class="sheet" id="fproj">
+    <h2 id="jtitle">Nouveau projet</h2>
+    <label for="j-client">Artiste</label>
+    <input id="j-client" placeholder="Nom de l'artiste" required>
+    <label for="j-title">Projet</label>
+    <input id="j-title" placeholder="Ex. Clip « Rari »">
+    <label for="j-price">Prix total (€)</label>
+    <input id="j-price" class="huge" type="number" inputmode="numeric" min="0" step="10" required>
+    <div class="pills" id="presets" style="margin-top:8px">
+      <button type="button" data-t="Performance" data-p="350">Performance 350</button>
+      <button type="button" data-t="Clip" data-p="550">Clip 550</button>
+      <button type="button" data-t="Premium" data-p="900">Premium 900</button>
+    </div>
+    <label for="j-notes">Notes</label>
+    <textarea id="j-notes" placeholder="Options, remise, détails…"></textarea>
+    <div class="hist" id="jhist"></div>
+    <div class="acts"><button type="button" class="cancel" data-close>Annuler</button><button type="submit" class="save">Enregistrer</button></div>
+    <button type="button" class="del" id="jdel" hidden>Supprimer ce projet</button>
+  </form>
+</div>
+
+<!-- Paiement : supprimer -->
+<div class="veil" id="vdel" role="dialog" aria-modal="true" aria-labelledby="dtitle">
+  <div class="sheet">
+    <h2 id="dtitle">Supprimer ce paiement ?</h2>
+    <div class="sub" id="dsub"></div>
+    <div class="acts"><button type="button" class="cancel" data-close>Garder</button><button type="button" class="save" id="dok">Supprimer</button></div>
+  </div>
+</div>
+
+<script>
+{
+const GOAL=5000;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>Math.round(n).toLocaleString("fr-BE")+" €";
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const toDate=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const dfmt=s=>toDate(s).toLocaleDateString("fr-BE",{day:"numeric",month:"short"});
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const paidOf=p=>(p.payments||[]).reduce((a,x)=>a+(+x.amount||0),0);
+const restOf=p=>Math.max(0,(+p.price||0)-paidOf(p));
+const nameOf=p=>p.client||p.title||"Sans nom";
+
+let items=[],db=null,cur=null,mode="Cash",delRef=null,confirmDel=false;
+
+const LS="nolack-revenus";
+const local={load(){try{return JSON.parse(localStorage.getItem(LS))||[]}catch(e){return[]}},save(){try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}}};
+async function put(p){
+  const i=items.findIndex(x=>x.id===p.id);if(i<0)items.push(p);else items[i]=p;render();
+  local.save();
+}
+async function drop(id){
+  items=items.filter(x=>x.id!==id);render();
+  local.save();
+}
+
+function render(){
+  const t=today(),ym=t.slice(0,7),y=t.slice(0,4);
+  const all=items.flatMap(p=>(p.payments||[]).map((x,i)=>({...x,p,i})));
+  const month=all.filter(x=>(x.date||"").startsWith(ym)).reduce((a,x)=>a+(+x.amount||0),0);
+  const year=all.filter(x=>(x.date||"").startsWith(y)).reduce((a,x)=>a+(+x.amount||0),0);
+  const owed=items.reduce((a,p)=>a+restOf(p),0);
+  $("monthlbl").textContent="Encaissé en "+new Date().toLocaleDateString("fr-BE",{month:"long"});
+  $("month").textContent=eur(month);
+  const pct=Math.min(100,month/GOAL*100);
+  $("goalbar").style.width=pct+"%";
+  $("goal").textContent=month>=GOAL?`Objectif de ${eur(GOAL)} atteint.`:`${Math.round(pct)} % de l'objectif · encore ${eur(GOAL-month)} pour ${eur(GOAL)}`;
+  $("owed").textContent=eur(owed);
+  $("yearlbl").textContent="Total "+y;
+  $("year").textContent=eur(year);
+
+  const open=items.filter(p=>restOf(p)>0).sort((a,b)=>(a.created||0)-(b.created||0));
+  $("open").innerHTML=open.length?open.map(row).join(""):`<div class="empty">Personne ne te doit rien. Propre.</div>`;
+
+  const recent=all.sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.at||0)-(a.at||0)).slice(0,8);
+  $("pays").innerHTML=recent.length?recent.map(x=>`<button class="pay" data-a="pdel" data-id="${esc(x.p.id)}" data-i="${x.i}">
+      <div><div>${esc(nameOf(x.p))}</div><div class="when">${dfmt(x.date)} · ${esc(x.mode||"")}${x.p.title&&x.p.client?" · "+esc(x.p.title):""}</div></div>
+      <div class="amt">+ ${eur(+x.amount||0)}</div></button>`).join(""):`<div class="empty">Aucun paiement noté pour l'instant.</div>`;
+
+  const done=items.filter(p=>restOf(p)===0&&(+p.price||0)>0);
+  $("donewrap").hidden=!done.length;
+  $("donesum").textContent=`Projets payés (${done.length})`;
+  $("done").innerHTML=done.map(p=>`<button class="donerow" data-a="edit" data-id="${esc(p.id)}"><span>${esc(nameOf(p))}${p.title&&p.client?` <span class="paid">· ${esc(p.title)}</span>`:""}</span><span>${eur(+p.price||0)}</span></button>`).join("");
+}
+function row(p){
+  const paid=paidOf(p),price=+p.price||0,f=price?Math.min(100,paid/price*100):0;
+  return `<article class="row">
+    <div class="rtop">
+      <button class="who" data-a="edit" data-id="${esc(p.id)}">${esc(nameOf(p))}<div class="what">${p.client?esc(p.title||""):""}${p.client&&p.title?" · ":""}${eur(price)}</div></button>
+      <div class="rest"><div class="amt">${eur(restOf(p))}</div><small>reste à payer</small></div>
+    </div>
+    <div class="mini"><i style="width:${f}%"></i></div>
+    <div class="racts"><span class="paid">${paid?`Reçu ${eur(paid)}`:"Rien reçu"}</span><button class="cash" data-a="pay" data-id="${esc(p.id)}">Encaisser</button></div>
+  </article>`;
+}
+
+function show(id){$(id).classList.add("open")}
+function hide(){document.querySelectorAll(".veil.open").forEach(v=>v.classList.remove("open"));cur=null;delRef=null}
+document.querySelectorAll(".veil").forEach(v=>v.addEventListener("click",e=>{if(e.target===v||e.target.closest("[data-close]"))hide()}));
+addEventListener("keydown",e=>{if(e.key==="Escape")hide()});
+
+/* encaisser */
+function setMode(m){mode=m;document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on",b.dataset.m===m))}
+$("mode").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};
+function openPay(p){
+  cur=p;const rest=restOf(p),price=+p.price||0,dep=Math.round(price*.4);
+  $("psub").textContent=`${nameOf(p)} · reste ${eur(rest)}`;
+  const q=[];if(!paidOf(p)&&dep<rest)q.push([`Acompte 40 % · ${eur(dep)}`,dep]);q.push([`Tout le reste · ${eur(rest)}`,rest]);
+  $("quick").innerHTML=q.map(([l,v])=>`<button type="button" data-v="${v}">${l}</button>`).join("");
+  $("p-amount").value=q[0][1];$("p-date").value=today();setMode(mode);
+  [...$("quick").children][0].classList.add("on");
+  show("vpay");
+}
+$("quick").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("p-amount").value=b.dataset.v;[...$("quick").children].forEach(x=>x.classList.toggle("on",x===b))};
+$("p-amount").oninput=()=>[...$("quick").children].forEach(x=>x.classList.toggle("on",x.dataset.v===$("p-amount").value));
+$("fpay").onsubmit=e=>{e.preventDefault();if(!cur)return;
+  const amount=Math.round(+$("p-amount").value*100)/100;if(!(amount>0))return;
+  put({...cur,payments:[...(cur.payments||[]),{amount,date:$("p-date").value||today(),mode,at:Date.now()}]});hide()};
+
+/* projet */
+function openProj(p){
+  cur=p||null;confirmDel=false;
+  $("jtitle").textContent=p?"Modifier":"Nouveau projet";
+  $("j-client").value=p?.client||"";$("j-title").value=p?.title||"";$("j-price").value=p?.price??"";$("j-notes").value=p?.notes||"";
+  const h=(p?.payments||[]);$("jhist").innerHTML=h.length?h.map(x=>`<div><span>${dfmt(x.date)} · ${esc(x.mode||"")}</span><span>${eur(+x.amount||0)}</span></div>`).join(""):"";
+  $("jdel").hidden=!p;$("jdel").textContent="Supprimer ce projet";$("jdel").classList.remove("arm");
+  show("vproj");setTimeout(()=>$("j-client").focus(),60);
+}
+$("add").onclick=()=>openProj();
+$("presets").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("j-price").value=b.dataset.p;if(!$("j-title").value.trim())$("j-title").value=b.dataset.t};
+$("fproj").onsubmit=e=>{e.preventDefault();
+  const p={...(cur||{id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:Date.now(),payments:[]}),
+    client:$("j-client").value.trim(),title:$("j-title").value.trim(),price:+$("j-price").value||0,notes:$("j-notes").value.trim()};
+  put(p);hide()};
+$("jdel").onclick=()=>{if(!cur)return;if(!confirmDel){confirmDel=true;$("jdel").textContent="Sûr ? Les paiements notés partent aussi. Touche encore.";$("jdel").classList.add("arm");return}drop(cur.id);hide()};
+
+/* supprimer un paiement */
+$("dok").onclick=()=>{if(!delRef)return;const{p,i}=delRef;put({...p,payments:(p.payments||[]).filter((_,k)=>k!==i)});hide()};
+
+document.body.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;
+  const p=items.find(x=>x.id===b.dataset.id);if(!p)return;
+  if(b.dataset.a==="pay")openPay(p);
+  if(b.dataset.a==="edit")openProj(p);
+  if(b.dataset.a==="pdel"){const i=+b.dataset.i,x=p.payments[i];if(!x)return;delRef={p,i};
+    $("dsub").textContent=`${nameOf(p)} · ${eur(+x.amount||0)} · ${dfmt(x.date)} (${x.mode||""})`;show("vdel")}
+});
+
+const SEED=[["p1","Clip 1 · Performance",360,"Deal 4 clips = 1 600 € au total, pack réseaux inclus"],["p2","Clip 2 · Performance",360,"Pack réseaux inclus"],["p3","Clip 3 · Performance",360,"Pack réseaux inclus"],["p4","Clip 4 · Clip",520,"Pack réseaux inclus"]].map(([id,title,price,notes],i)=>({id,client:"Ton pote",title,price,notes,created:i+1,payments:[]}));
+let saved=null;try{saved=localStorage.getItem(LS)}catch(e){}
+items=saved===null?SEED:local.load();
+if(saved===null)local.save();
+$("status").textContent="";
+render();
+}
+</script>
+
+</body>
+</html>
