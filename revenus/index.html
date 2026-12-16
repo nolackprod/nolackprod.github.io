@@ -31,6 +31,9 @@ html,body{overscroll-behavior-y:none}
 <style>
 header{display:flex;align-items:center;justify-content:space-between;padding:26px 0 8px}
 header img{width:64px;display:block}
+.tabs{display:flex;background:var(--card);border-radius:999px;padding:4px;gap:2px}
+.tabs button{height:40px;padding:0 16px;border-radius:999px;font-size:15px;color:var(--mute);font-weight:500}
+.tabs button.on{background:#fff;color:#000;font-weight:700}
 h1{margin:18px 0 26px;font-size:34px;font-weight:700;letter-spacing:-.02em}
 .hero{background:#fff;color:#000;border-radius:18px;padding:18px 20px}
 .hero small{font-size:13px;opacity:.6}
@@ -44,8 +47,9 @@ h1{margin:18px 0 26px;font-size:34px;font-weight:700;letter-spacing:-.02em}
 .kpi .amt{font-size:26px;font-weight:700;margin-top:2px}
 </style>
 <main>
-<header><img src="../img/logo-nolack.png" alt="NO LACK"></header>
-<h1>Revenus</h1>
+<header><img src="../img/logo-nolack.png" alt="NO LACK"><div class="tabs" role="tablist"><button id="tRev" class="on" role="tab">Revenus</button><button id="tCalc" role="tab">Calculer</button></div></header>
+<h1 id="title">Revenus</h1>
+<div id="pRev">
 <section class="hero">
   <small id="monthlbl">Encaissé ce mois</small>
   <div class="big" id="month">0 €</div>
@@ -88,10 +92,55 @@ details summary::-webkit-details-marker{display:none}
   <details id="donewrap" hidden><summary id="donesum"></summary><div id="done"></div></details>
   <div class="status" id="status"></div>
 </section>
+</div>
+
+<style>
+.crow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-radius:16px;padding:10px 10px 10px 18px;margin-bottom:8px;min-height:68px}
+.crow .n{font-size:17px;font-weight:600}
+.crow .pr{color:var(--mute);font-size:14px}
+.crow.zero .n{color:var(--mute);font-weight:500}
+.step{display:flex;align-items:center;gap:2px;flex:none}
+.step button{width:46px;height:46px;border-radius:50%;font-size:24px;line-height:1;color:#fff}
+.step button:disabled{color:#3a3f47}
+.step b{min-width:30px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+.crow input{width:120px;text-align:right;font-size:18px;min-height:46px}
+.disc{display:flex;gap:8px;flex-wrap:wrap}
+.disc button{min-height:46px;min-width:58px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-size:15px}
+.disc button.on{background:#fff;color:#000;border-color:#fff;font-weight:700}
+.recap{color:var(--mute);font-size:14px;margin-top:12px;line-height:1.7}
+.recap b{color:#f2f2f2;font-weight:500}
+.cacts{display:flex;flex-direction:column;gap:6px;margin-top:26px}
+.cacts button{min-height:54px;border-radius:999px;font-weight:700;font-size:17px}
+.cacts .ghost{border:1px solid var(--line);font-weight:500;font-size:16px}
+.cacts .reset{color:var(--mute);font-weight:400;font-size:15px;min-height:44px}
+</style>
+<div id="pCalc" hidden>
+  <section class="hero">
+    <small>Prix total</small>
+    <div class="big" id="cTotal">0 €</div>
+    <div class="goal" id="cDep">Ajoute une formule pour commencer.</div>
+  </section>
+  <h2>Formules</h2>
+  <div id="cForms"></div>
+  <h2>Options</h2>
+  <div id="cOpts"></div>
+  <div class="crow"><div><div class="n">Déplacement</div><div class="pr">Montant libre</div></div><input id="cTravel" type="number" inputmode="numeric" min="0" step="10" placeholder="0 €"></div>
+  <h2>Remise</h2>
+  <div class="disc" id="cDisc"></div>
+  <label for="cFinal">Ou tape directement ton prix final</label>
+  <input id="cFinal" class="huge" type="number" inputmode="numeric" min="0" step="10" placeholder="Ex. 1600">
+  <div class="recap" id="cRecap"></div>
+  <div class="cacts">
+    <button class="save" id="cMake">Créer le projet</button>
+    <button class="ghost" id="cCopy">Copier le récap</button>
+    <button class="reset" id="cReset">Tout remettre à zéro</button>
+  </div>
+</div>
 </main>
 
 <style>
 .fab{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(484px,calc(100% - 36px));height:68px;border-radius:999px;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;gap:12px;font-size:18px;font-weight:700;box-shadow:0 0 0 8px #000,0 10px 40px rgba(0,0,0,.8)}
+.fab[hidden]{display:none}
 .fab b{font-size:40px;font-weight:400;line-height:1;margin-top:-4px}
 .fab:active{transform:translateX(-50%) scale(.97)}
 .veil{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center;z-index:5}
@@ -291,6 +340,67 @@ items=saved===null?SEED:local.load();
 if(saved===null)local.save();
 $("status").textContent="";
 render();
+
+/* calculer */
+const CF=[["perf","Performance",350],["clip","Clip",550],["prem","Premium",900]];
+const CO=[["res","Pack réseaux",120],["pho","Photos",80],["exp","Express",100]];
+const CK="nolack-calc";
+let cs={q:{},pct:0,fin:null,trav:0};
+try{const d=JSON.parse(localStorage.getItem(CK));if(d)cs={...cs,...d}}catch(e){}
+const csave=()=>{try{localStorage.setItem(CK,JSON.stringify(cs))}catch(e){}};
+const crowH=([k,n,p])=>`<div class="crow" id="r-${k}"><div><div class="n">${n}</div><div class="pr">${eur(p)}</div></div><div class="step"><button data-c="-" data-k="${k}" aria-label="Moins ${n}">−</button><b id="q-${k}">0</b><button data-c="+" data-k="${k}" aria-label="Plus ${n}">+</button></div></div>`;
+$("cForms").innerHTML=CF.map(crowH).join("");$("cOpts").innerHTML=CO.map(crowH).join("");
+$("cDisc").innerHTML=[0,5,10,15,20].map(v=>`<button data-p="${v}">${v?"−"+v+" %":"Aucune"}</button>`).join("");
+function calc(){
+  const lines=[...CF,...CO].map(([k,n,p])=>[n,cs.q[k]||0,p]).filter(x=>x[1]>0);
+  const trav=+cs.trav||0;
+  const sub=lines.reduce((a,[,q,p])=>a+q*p,0)+trav;
+  let tot,pct;
+  if(cs.fin!=null&&cs.fin!==""){tot=Math.round(+cs.fin);pct=sub?(1-tot/sub)*100:0}else{pct=+cs.pct||0;tot=Math.round(sub*(1-pct/100))}
+  return{lines,trav,sub,tot,pct,rem:sub-tot,dep:Math.round(tot*.4)};
+}
+function crender(){
+  for(const[k]of[...CF,...CO]){const q=cs.q[k]||0;$("q-"+k).textContent=q;$("r-"+k).classList.toggle("zero",!q);$("r-"+k).querySelector('[data-c="-"]').disabled=!q}
+  $("cTravel").value=cs.trav||"";
+  if(document.activeElement!==$("cFinal"))$("cFinal").value=cs.fin??"";
+  document.querySelectorAll("#cDisc button").forEach(b=>b.classList.toggle("on",(cs.fin==null||cs.fin==="")&&+b.dataset.p===(+cs.pct||0)));
+  const c=calc();
+  $("cTotal").textContent=eur(c.tot);
+  $("cDep").textContent=c.sub?`Acompte 40 % : ${eur(c.dep)}`:"Ajoute une formule pour commencer.";
+  $("cRecap").innerHTML=c.sub?`Sous-total <b>${eur(c.sub)}</b>`+(c.rem>0?` · remise <b>−${eur(c.rem)}</b> (−${Math.round(c.pct)} %)`:c.rem<0?` · <b>prix final au-dessus du sous-total</b>`:""):"";
+}
+document.getElementById("pCalc").addEventListener("click",e=>{
+  const b=e.target.closest("[data-c]");if(b){const k=b.dataset.k;cs.q[k]=Math.max(0,(cs.q[k]||0)+(b.dataset.c==="+"?1:-1));csave();crender();return}
+  const d=e.target.closest("[data-p]");if(d){cs.pct=+d.dataset.p;cs.fin=null;csave();crender()}
+});
+$("cTravel").oninput=()=>{cs.trav=+$("cTravel").value||0;csave();crender()};
+$("cFinal").oninput=()=>{const v=$("cFinal").value;cs.fin=v===""?null:+v;csave();crender()};
+function recapText(){
+  const c=calc();const L=["DEVIS · NO LACK",""];
+  c.lines.forEach(([n,q,p])=>L.push(`${q} × ${n} : ${eur(q*p)}`));
+  if(c.trav)L.push(`Déplacement : ${eur(c.trav)}`);
+  L.push("",`Sous-total : ${eur(c.sub)}`);
+  if(c.rem>0)L.push(`Remise : −${eur(c.rem)} (−${Math.round(c.pct)} %)`);
+  L.push(`Total : ${eur(c.tot)}`,`Acompte pour bloquer la date (40 %) : ${eur(c.dep)}`);
+  return L.join("\n");
+}
+$("cCopy").onclick=async()=>{if(!calc().sub)return;let ok=false;try{await navigator.clipboard.writeText(recapText());ok=true}catch(e){}
+  $("cCopy").textContent=ok?"Copié ✓":"Copie impossible";setTimeout(()=>$("cCopy").textContent="Copier le récap",1800)};
+$("cReset").onclick=()=>{cs={q:{},pct:0,fin:null,trav:0};csave();crender();scrollTo(0,0)};
+$("cMake").onclick=()=>{const c=calc();if(!c.sub)return;
+  setTab("rev");openProj();
+  $("j-price").value=c.tot;
+  $("j-title").value=c.lines.map(([n,q])=>`${q} ${n}`).join(" + ");
+  $("j-notes").value=recapText().split("\n").slice(2).filter(Boolean).join("\n");
+};
+function setTab(t){
+  const calcOn=t==="calc";
+  $("pRev").hidden=calcOn;$("pCalc").hidden=!calcOn;$("add").hidden=calcOn;
+  $("tRev").classList.toggle("on",!calcOn);$("tCalc").classList.toggle("on",calcOn);
+  $("title").textContent=calcOn?"Calculer":"Revenus";scrollTo(0,0);
+}
+$("tRev").onclick=()=>setTab("rev");$("tCalc").onclick=()=>setTab("calc");
+crender();
 }
 </script>
 
